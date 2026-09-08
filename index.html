@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Vikings Interactive Playbook ('26)</title>
+<style>
+  :root{
+    --grass:#3f7d3f; --grass2:#457f45; --ink:#1a2b1a; --panel:#eef0f5;
+    --purple:#4F2683; --gold:#FFC62F;
+    --ball:#7c4a1e; --accent:#4F2683; --edge:#d9d5e6;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    background:var(--panel);
+    color:var(--ink);
+    padding:18px 14px 50px;
+  }
+  h1{font-size:1.4rem;margin:0 0 2px;text-align:center;color:var(--purple);}
+  p.subtitle{text-align:center;margin:0 0 16px;font-size:0.85rem;color:#667;}
+  .wrap{max-width:640px;margin:0 auto;}
+  .formation-row{
+    display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;justify-content:center;
+  }
+  .formation-tab{
+    padding:10px 18px;border-radius:10px;border:2px solid var(--purple);
+    background:white;color:var(--purple);font-weight:800;font-size:0.9rem;cursor:pointer;
+    transition:all 0.15s;white-space:nowrap;position:relative;text-align:center;
+  }
+  .formation-tab.active{background:var(--purple);color:var(--gold);}
+  .formation-tab.soon{
+    border-style:dashed;color:#999;border-color:#ccc;cursor:default;opacity:0.75;
+  }
+  .formation-tab.soon .badge{
+    display:block;font-size:0.62rem;font-weight:700;letter-spacing:0.03em;
+    text-transform:uppercase;color:#aaa;margin-top:2px;
+  }
+  .side-row{
+    display:flex;gap:8px;margin-bottom:14px;justify-content:center;
+  }
+  .side-tab{
+    padding:7px 20px;border-radius:16px;border:2px solid var(--gold);
+    background:white;color:#8a6d00;font-weight:800;font-size:0.82rem;cursor:pointer;
+    transition:all 0.15s;text-align:center;
+  }
+  .side-tab.active{background:var(--gold);color:var(--purple);}
+  .section-label{
+    text-align:center;font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;
+    color:#8a8a9a;font-weight:700;margin:0 0 8px;
+  }
+  .coming-soon-panel{
+    background:white;border:2px dashed #d0d0dc;border-radius:14px;
+    padding:40px 20px;text-align:center;color:#888;font-size:0.95rem;
+  }
+  .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;justify-content:center;}
+  .tab{
+    padding:9px 14px;border-radius:20px;border:2px solid var(--purple);
+    background:white;color:var(--purple);font-weight:700;font-size:0.8rem;cursor:pointer;
+    transition:all 0.15s;white-space:nowrap;text-align:center;
+  }
+  .tab.active{background:var(--purple);color:var(--gold);}
+  .field-wrap{
+    border-radius:12px;overflow:hidden;border:2px solid #2c5a2c;
+    box-shadow:0 2px 8px rgba(0,0,0,0.15);
+  }
+  svg{display:block;width:100%;height:auto;background:var(--grass);}
+  .caption-bar{
+    background:white;border:1px solid var(--edge);border-top:none;
+    border-radius:0 0 12px 12px;padding:12px 16px;text-align:center;
+    font-size:1rem;font-weight:700;color:var(--purple);min-height:26px;
+  }
+  .controls{
+    display:flex;gap:10px;justify-content:center;align-items:center;
+    margin-top:14px;flex-wrap:wrap;
+  }
+  button.ctrl{
+    padding:10px 18px;border-radius:10px;border:none;
+    background:var(--purple);color:var(--gold);font-weight:700;font-size:0.92rem;
+    cursor:pointer;
+  }
+  button.ctrl.secondary{background:white;color:var(--purple);border:2px solid var(--purple);}
+  button.ctrl:active{transform:scale(0.97);}
+  .speed-toggle{
+    display:flex;gap:6px;align-items:center;font-size:0.85rem;color:#555;
+  }
+  .speed-toggle select{
+    padding:6px 8px;border-radius:8px;border:1.5px solid var(--edge);font-size:0.85rem;
+  }
+  .legend{
+    display:flex;gap:14px;justify-content:center;flex-wrap:wrap;
+    margin-top:14px;font-size:0.78rem;color:#555;
+  }
+  .legend div{display:flex;align-items:center;gap:5px;}
+  .legend .dot{width:13px;height:13px;border-radius:50%;display:inline-block;}
+  .desc{
+    background:white;border:1px solid var(--edge);border-radius:10px;
+    padding:12px 16px;margin-top:14px;font-size:0.85rem;line-height:1.5;color:#333;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Vikings Interactive Playbook ('26)</h1>
+  <p class="subtitle">Pick a formation, then a play</p>
+
+  <div class="formation-row" id="formationTabs"></div>
+  <div class="side-row" id="sideRow" style="display:none;"></div>
+
+  <div id="playSection">
+    <div class="section-label" id="formationLabel">Base — Plays</div>
+    <div class="tabs" id="tabs"></div>
+
+    <div class="field-wrap">
+      <svg id="field" viewBox="0 0 480 300"></svg>
+      <div class="caption-bar" id="caption">Press Play to start</div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl" id="playBtn">▶ Play</button>
+      <button class="ctrl secondary" id="resetBtn">⟲ Reset</button>
+      <div class="speed-toggle">
+        <label for="speed">Speed:</label>
+        <select id="speed">
+          <option value="0.5">Normal</option>
+          <option value="0.25">Slow</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div><span class="dot" style="background:var(--gold);border:2px solid var(--purple);"></span> Player</div>
+      <div><span class="dot" style="background:var(--purple);border:2px solid var(--gold);"></span> Has the ball</div>
+      <div><span class="dot" style="background:var(--ball);"></span> Real throw</div>
+      <div><span class="dot" style="background:var(--ball);opacity:0.4;"></span> Other option (not thrown)</div>
+      <div>— Solid line: the real ball path</div>
+      <div>┄ Dashed line: fakes/decoys</div>
+    </div>
+
+    <div class="desc" id="desc"></div>
+  </div>
+
+  <div id="comingSoonSection" style="display:none;">
+    <div class="coming-soon-panel">
+      More plays for this formation are on the way.<br>Check back soon.
+    </div>
+  </div>
+</div>
+
+<script>
+const FORMATIONS = {
+  base: { label: 'Banana Split', ready: true },
+  twins: { label: 'Twins', ready: true }
+};
+let currentFormationKey = 'base';
+let twinsSide = 'right';
+</script>
+
+<script>
+const W = 480, H = 300, LOS_Y = 210;
+const svg = document.getElementById('field');
+const caption = document.getElementById('caption');
+const descBox = document.getElementById('desc');
+
+function lerp(a,b,t){return a+(b-a)*t;}
+
+function posAt(keyframes, t){
+  if (t <= keyframes[0].t) return {x:keyframes[0].x, y:keyframes[0].y};
+  for (let i=0; i<keyframes.length-1; i++){
+    const a = keyframes[i], b = keyframes[i+1];
+    if (t >= a.t && t <= b.t){
+      const f = (t - a.t) / (b.t - a.t);
+      return {x: lerp(a.x,b.x,f), y: lerp(a.y,b.y,f)};
+    }
+  }
+  const last = keyframes[keyframes.length-1];
+  return {x:last.x, y:last.y};
+}
+
+const bananaSplitPlays = {
+  run1: {
+    label: 'Option 1',
+    duration: 3000,
+    captions: [
+      {t:0, text:'Ready...'},
+      {t:300, text:'Snap! Ball to Q'},
+      {t:600, text:'Y backs off — sweeps first!'},
+      {t:900, text:'Q hands to Y — first option is live!'},
+      {t:1000, text:'X backs off — sweeps second (fake)'},
+      {t:1300, text:'Y sweeps left!'},
+      {t:1700, text:'R dives third (fake)'},
+      {t:2900, text:'Touchdown!'}
+    ],
+    ballCarrier: [{t:0,who:'C'},{t:300,who:'Q'},{t:900,who:'Y'}],
+    truncateAtLOS: true,
+    losTruncatePlayers: ['X'],
+    keyframes: {
+      C: [{t:0,x:240,y:210},{t:300,x:240,y:210},{t:3000,x:240,y:50}],
+      Q: [{t:0,x:240,y:242},{t:3000,x:240,y:242}],
+      Y: [{t:0,x:370,y:206},{t:300,x:370,y:206},{t:600,x:370,y:238},{t:900,x:204,y:236},{t:1300,x:150,y:190},{t:1700,x:60,y:90},{t:3000,x:60,y:90}],
+      X: [{t:0,x:110,y:206},{t:300,x:110,y:206},{t:1000,x:110,y:238},{t:1600,x:276,y:236},{t:2000,x:330,y:190},{t:2400,x:420,y:90},{t:3000,x:420,y:90}],
+      R: [{t:0,x:240,y:274},{t:2000,x:240,y:274},{t:2100,x:276,y:236},{t:2500,x:330,y:150},{t:2900,x:410,y:60},{t:3000,x:410,y:60}]
+    }
+  },
+  run2: {
+    label: 'Option 2',
+    duration: 3000,
+    captions: [
+      {t:0, text:'Ready...'},
+      {t:300, text:'Snap! Ball to Q'},
+      {t:600, text:'Y backs off — sweeps first (fake)'},
+      {t:900, text:'Q looks at Y — no handoff!'},
+      {t:1000, text:'X backs off — sweeps second!'},
+      {t:1600, text:'Q hands to X — second option is live!'},
+      {t:1700, text:'R dives third (fake)'},
+      {t:2000, text:'X sweeps right!'},
+      {t:2900, text:'Touchdown!'}
+    ],
+    ballCarrier: [{t:0,who:'C'},{t:300,who:'Q'},{t:1600,who:'X'}],
+    truncateAtLOS: true,
+    losTruncatePlayers: ['Y'],
+    keyframes: {
+      C: [{t:0,x:240,y:210},{t:300,x:240,y:210},{t:3000,x:240,y:50}],
+      Q: [{t:0,x:240,y:242},{t:3000,x:240,y:242}],
+      Y: [{t:0,x:370,y:206},{t:300,x:370,y:206},{t:600,x:370,y:238},{t:900,x:204,y:236},{t:1300,x:150,y:190},{t:1700,x:60,y:90},{t:3000,x:60,y:90}],
+      X: [{t:0,x:110,y:206},{t:300,x:110,y:206},{t:1000,x:110,y:238},{t:1600,x:276,y:236},{t:2000,x:330,y:190},{t:2400,x:420,y:90},{t:3000,x:420,y:90}],
+      R: [{t:0,x:240,y:274},{t:2000,x:240,y:274},{t:2100,x:276,y:236},{t:2500,x:330,y:150},{t:2900,x:410,y:60},{t:3000,x:410,y:60}]
+    }
+  },
+  run3: {
+    label: 'Option 3',
+    duration: 3000,
+    captions: [
+      {t:0, text:'Ready...'},
+      {t:300, text:'Snap! Ball to Q'},
+      {t:600, text:'Y backs off — sweeps first (fake)'},
+      {t:900, text:'Q looks at Y — no handoff!'},
+      {t:1000, text:'X backs off — sweeps second (fake)'},
+      {t:1600, text:'Q looks at X — no handoff!'},
+      {t:2100, text:'Q hands to R — third option is live!'},
+      {t:2500, text:'R runs right!'},
+      {t:2900, text:'Touchdown!'}
+    ],
+    ballCarrier: [{t:0,who:'C'},{t:300,who:'Q'},{t:2100,who:'R'}],
+    truncateAtLOS: true,
+    losTruncatePlayers: ['X','Y'],
+    keyframes: {
+      C: [{t:0,x:240,y:210},{t:300,x:240,y:210},{t:3000,x:240,y:50}],
+      Q: [{t:0,x:240,y:242},{t:3000,x:240,y:242}],
+      Y: [{t:0,x:370,y:206},{t:300,x:370,y:206},{t:600,x:370,y:238},{t:900,x:204,y:236},{t:1300,x:150,y:190},{t:1700,x:60,y:90},{t:3000,x:60,y:90}],
+      X: [{t:0,x:110,y:206},{t:300,x:110,y:206},{t:1000,x:110,y:238},{t:1600,x:276,y:236},{t:2000,x:330,y:190},{t:2400,x:420,y:90},{t:3000,x:420,y:90}],
+      R: [{t:0,x:240,y:274},{t:2000,x:240,y:274},{t:2100,x:276,y:236},{t:2500,x:330,y:150},{t:2900,x:410,y:60},{t:3000,x:410,y:60}]
+    }
+  },
+  paPass: {
+    label: 'Option 4',
+    duration: 3200,
+    captions: [
+      {t:0, text:'Ready...'},
+      {t:300, text:'Snap! Ball to Q'},
+      {t:600, text:'Y backs off — sweeps first (fake)'},
+      {t:900, text:'Q looks at Y — no handoff!'},
+      {t:1000, text:'X backs off — sweeps second (fake)'},
+      {t:1600, text:'Q looks at X — no handoff!'},
+      {t:1700, text:'R dives third (fake)'},
+      {t:1800, text:"C curls open!"},
+      {t:2500, text:'Q throws to C!'},
+      {t:2900, text:'Touchdown!'}
+    ],
+    ballCarrier: [{t:0,who:'C'},{t:300,who:'Q'},{t:2100,who:'AIR'},{t:2500,who:'C'}],
+    routeTruncate: { C: 2500 },
+    losTruncatePlayers: ['X','Y','R'],
+    keyframes: {
+      C: [{t:0,x:240,y:210},{t:300,x:240,y:210},{t:1300,x:240,y:140},{t:1800,x:240,y:155},{t:2500,x:240,y:155},{t:2900,x:220,y:60},{t:3200,x:220,y:60}],
+      Q: [{t:0,x:240,y:242},{t:3200,x:240,y:242}],
+      Y: [{t:0,x:370,y:206},{t:300,x:370,y:206},{t:600,x:370,y:238},{t:900,x:204,y:236},{t:1300,x:150,y:190},{t:1700,x:60,y:90},{t:3200,x:60,y:90}],
+      X: [{t:0,x:110,y:206},{t:300,x:110,y:206},{t:1000,x:110,y:238},{t:1600,x:276,y:236},{t:2000,x:330,y:190},{t:2400,x:420,y:90},{t:3200,x:420,y:90}],
+      R: [{t:0,x:240,y:274},{t:2000,x:240,y:274},{t:2100,x:276,y:236},{t:2500,x:330,y:150},{t:2900,x:410,y:60},{t:3200,x:410,y:60}]
+    },
+    ballKeyframes: [
+      {t:0,x:254,y:200},
+      {t:300,x:254,y:200},
+      {t:350,x:254,y:232},
+      {t:2100,x:254,y:232},
+      {t:2500,x:254,y:145},
+      {t:2900,x:234,y:50},
+      {t:3200,x:234,y:50}
+    ]
+  }
+};
+
+// Twins: Q behind center, R directly behind Q (same stacked backfield as
+// Banana Split), X and Y both split to the SAME (strong) side, a bit tighter
+// together than a normal wide split. Built once in "Right" orientation —
+// Left just mirrors every x-coordinate at render time (mirrorKF / isMirrored
+// below), so there's only one copy of this data to maintain.
+//
+// R Dive, Reverse Sweep, and Dive Counter all share the identical opening —
+// same mesh point, same initial dive angle — through t:1300. They only
+// diverge after that, so the defense can't read which one is coming.
+const twinsPlays = {
+  rDive: {
+    label: 'R Dive',
+    duration: 2400,
+    captions: [
+      {t:0, text:'Ready...'},
+      {t:300, text:'Snap! Ball to Q'},
+      {t:900, text:'Q hands to R!'},
+      {t:1300, text:'R dives {SIDE}!'},
+      {t:2200, text:'Touchdown!'}
+    ],
+    ballCarrier: [{t:0,who:'C'},{t:300,who:'Q'},{t:900,who:'R'}],
+    truncateAtLOS: true,
+    keyframes: {
+      C: [{t:0,x:240,y:210},{t:300,x:240,y:210},{t:2400,x:240,y:50}],
+      Q: [{t:0,x:240,y:242},{t:2400,x:240,y:242}],
+      R: [{t:0,x:240,y:274},{t:900,x:276,y:236},{t:1300,x:330,y:205},{t:1800,x:400,y:120},{t:2200,x:420,y:70},{t:2400,x:420,y:70}],
+      X: [{t:0,x:415,y:206},{t:2400,x:415,y:50}],
+      Y: [{t:0,x:350,y:206},{t:2400,x:350,y:50}]
+    }
+  },
+  sweep: {
+    label: 'Reverse Sweep',
+    duration: 2900,
+    captions: [
+      {t:0, text:'Ready...'},
+      {t:300, text:'Snap! Ball to Q'},
+      {t:700, text:'Y steps back and holds...'},
+      {t:900, text:'Q hands to R!'},
+      {t:1300, text:'R runs flat — meets Y!'},
+      {t:1500, text:'R hands to Y — reverse!'},
+      {t:2000, text:'Y sweeps laterally, past Q!'},
+      {t:2700, text:'Touchdown!'}
+    ],
+    ballCarrier: [{t:0,who:'C'},{t:300,who:'Q'},{t:900,who:'R'},{t:1500,who:'Y'}],
+    truncateAtLOS: true,
+    timeTruncatePlayers: { R: 1500 },
+    keyframes: {
+      C: [{t:0,x:240,y:210},{t:300,x:240,y:210},{t:2900,x:240,y:50}],
+      Q: [{t:0,x:240,y:242},{t:900,x:240,y:242},{t:1400,x:240,y:258},{t:2900,x:240,y:258}],
+      R: [{t:0,x:240,y:274},{t:900,x:276,y:236},{t:1300,x:310,y:236},{t:1500,x:310,y:236},{t:2900,x:310,y:236}],
+      Y: [{t:0,x:350,y:206},{t:300,x:350,y:206},{t:700,x:350,y:238},{t:1500,x:350,y:238},{t:2000,x:150,y:238},{t:2400,x:70,y:150},{t:2700,x:40,y:80},{t:2900,x:40,y:80}],
+      X: [{t:0,x:415,y:206},{t:2900,x:415,y:50}]
+    }
+  },
+  diveCounter: {
+    label: 'Dive Counter',
+    duration: 2100,
+    captions: [
+      {t:0, text:'Ready...'},
+      {t:300, text:'Snap! Ball to Q'},
+      {t:900, text:'Q hands to R — right {SIDE}!'},
+      {t:1300, text:'R cuts back 45° to the {WEAK}!'},
+      {t:1600, text:'R accelerates!'},
+      {t:1900, text:'Touchdown!'}
+    ],
+    ballCarrier: [{t:0,who:'C'},{t:300,who:'Q'},{t:900,who:'R'}],
+    truncateAtLOS: true,
+    keyframes: {
+      C: [{t:0,x:240,y:210},{t:300,x:240,y:210},{t:2100,x:240,y:50}],
+      Q: [{t:0,x:240,y:242},{t:2100,x:240,y:242}],
+      R: [{t:0,x:240,y:274},{t:900,x:276,y:236},{t:1300,x:176,y:136},{t:1600,x:60,y:80},{t:1900,x:40,y:60},{t:2100,x:40,y:60}],
+      X: [{t:0,x:415,y:206},{t:2100,x:415,y:50}],
+      Y: [{t:0,x:350,y:206},{t:2100,x:350,y:50}]
+    }
+  },
+  paPass: {
+    label: 'PA Pass',
+    duration: 2900,
+    captions: [
+      {t:0, text:'Ready... Y in motion'},
+      {t:300, text:'Snap! Ball to Q'},
+      {t:900, text:'Q fakes to R!'},
+      {t:1400, text:'Q drifts back...'},
+      {t:2000, text:'Y is already {WEAK} — Q throws!'},
+      {t:2200, text:'Y catches, turns upfield!'},
+      {t:2900, text:'Touchdown!'}
+    ],
+    ballCarrier: [{t:0,who:'C'},{t:300,who:'Q'},{t:2000,who:'AIR'},{t:2200,who:'Y'}],
+    truncateAtLOS: true,
+    keyframes: {
+      C: [{t:0,x:240,y:210},{t:300,x:240,y:210},{t:2900,x:240,y:50}],
+      Q: [{t:0,x:240,y:242},{t:900,x:240,y:242},{t:1400,x:240,y:258},{t:2900,x:240,y:258}],
+      R: [{t:0,x:240,y:274},{t:900,x:276,y:236},{t:1300,x:330,y:205},{t:1800,x:400,y:120},{t:2200,x:420,y:70},{t:2900,x:420,y:70}],
+      Y: [{t:0,x:350,y:206},{t:300,x:340,y:210},{t:700,x:340,y:238},{t:1400,x:340,y:238},{t:2000,x:150,y:238},{t:2200,x:150,y:238},{t:2500,x:70,y:160},{t:2800,x:40,y:90},{t:2900,x:40,y:90}],
+      X: [{t:0,x:415,y:206},{t:2900,x:415,y:50}]
+    },
+    ballKeyframes: [
+      {t:0,x:254,y:200},
+      {t:300,x:254,y:200},
+      {t:350,x:254,y:232},
+      {t:900,x:254,y:232},
+      {t:1400,x:254,y:248},
+      {t:2000,x:254,y:248},
+      {t:2200,x:164,y:228},
+      {t:2500,x:84,y:150},
+      {t:2800,x:54,y:80},
+      {t:2900,x:54,y:80}
+    ]
+  }
+};
+
+const formationPlaySets = { base: bananaSplitPlays, twins: twinsPlays };
+
+let currentPlayKey = 'run1';
+let animId = null;
+let startTime = null;
+let speed = 0.5;
+let playing = false;
+
+function buildStaticSVG(){
+  let stripes = '';
+  const n = 10;
+  for(let i=0;i<n;i++){
+    const x = i*(W/n);
+    stripes += `<rect x="${x}" y="0" width="${W/n}" height="${H}" fill="${i%2===0?'var(--grass)':'var(--grass2)'}"/>`;
+  }
+  const los = `<line x1="12" y1="${LOS_Y}" x2="${W-12}" y2="${LOS_Y}" stroke="#ffffffbb" stroke-width="2" stroke-dasharray="6,6"/>`;
+  // Original stylized "V" monogram — not the official team logo (that's trademarked and can't be reproduced here).
+  const logo = `<text x="240" y="150" text-anchor="middle" font-size="100" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="900" fill="var(--gold)" stroke="var(--purple)" stroke-width="2" opacity="0.20">V</text>`;
+  return `<defs>
+    <marker id="routeArrow" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#4F2683"/>
+    </marker>
+  </defs>${stripes}${los}${logo}
+    <g id="routes"></g>
+    <g id="players"></g>
+    <circle id="football" cx="0" cy="0" r="5" fill="var(--ball)" stroke="#4a2c0f" stroke-width="1" opacity="0"/>
+    <circle id="football2" cx="0" cy="0" r="5" fill="var(--ball)" stroke="#4a2c0f" stroke-width="1" opacity="0"/>`;
+}
+
+// For "runs and sweeps": walk a player's path and stop it just past the LOS,
+// interpolating a clean cutoff point. Returns null if the path never gets there
+// (e.g. the QB, who stays in the backfield) — that player gets no route line.
+const LOS_THRESHOLD_Y = LOS_Y - 20;
+const CLEAROUT_THRESHOLD_Y = LOS_Y - 60; // a bit further downfield, just for pure clear-out releases
+function truncateAtLOS(kf, thresholdY){
+  const pts = [{x:kf[0].x, y:kf[0].y}];
+  for (let i=0; i<kf.length-1; i++){
+    const a = kf[i], b = kf[i+1];
+    if (b.y <= thresholdY){
+      if (a.y > thresholdY){
+        const f = (a.y - thresholdY) / (a.y - b.y);
+        pts.push({x: a.x + f*(b.x-a.x), y: thresholdY});
+      } else {
+        pts.push({x:b.x, y:b.y});
+      }
+      return pts;
+    }
+    pts.push({x:b.x, y:b.y});
+  }
+  return null;
+}
+
+// Drop consecutive duplicate points — a repeated point at the end of a path
+// (e.g. a receiver holding at his settled spot) leaves a zero-length final
+// segment, which throws off the arrowhead's auto-orientation.
+function dedupe(pts){
+  const out = [pts[0]];
+  for (let i=1; i<pts.length; i++){
+    const prev = out[out.length-1], cur = pts[i];
+    if (prev.x !== cur.x || prev.y !== cur.y) out.push(cur);
+  }
+  return out;
+}
+
+// Twins is built once in "Right" orientation. Selecting Left just mirrors
+// every x-coordinate at render time — no duplicated play data.
+function isMirrored(){
+  return currentFormationKey === 'twins' && twinsSide === 'left';
+}
+function mirrorKF(kf){
+  if (!kf || !isMirrored()) return kf;
+  return kf.map(k => ({t:k.t, x: W - k.x, y: k.y}));
+}
+function templateText(text){
+  const side = isMirrored() ? 'left' : 'right';
+  const weak = isMirrored() ? 'right' : 'left';
+  return text.replace(/\{SIDE\}/g, side).replace(/\{WEAK\}/g, weak);
+}
+
+// Whoever ends up with the ball last (excluding the airborne 'AIR' marker) is the primary —
+// their path draws solid. Everyone else (fakes, decoys, the QB) draws dashed.
+function getPrimary(play){
+  let primary = null;
+  for (const bc of play.ballCarrier){ if (bc.who !== 'AIR') primary = bc.who; }
+  return primary;
+}
+
+function drawRoutes(play){
+  const routesG = svg.querySelector('#routes');
+  const primary = getPrimary(play);
+  const timeTruncate = play.routeTruncate || {};
+  const losPlayers = play.losTruncatePlayers || [];
+  const forceTimeTruncate = play.timeTruncatePlayers || {};
+  let html = '';
+  ['X','C','Y','Q','R'].forEach(id => {
+    const kf = mirrorKF(play.keyframes[id]);
+    if (!kf || kf.length < 2) return;
+
+    let pts;
+    if (forceTimeTruncate[id] !== undefined){
+      // explicit time cutoff — for routes that stay entirely behind the LOS
+      // (like a flat lateral run), where the Y-threshold truncation below
+      // would never find a crossing point and would draw nothing at all.
+      pts = kf.filter(k => k.t <= forceTimeTruncate[id]);
+      if (pts.length < 2) return;
+    } else if (losPlayers.includes(id)){
+      // explicit override: short "just beyond LOS" line regardless of the
+      // clear-out heuristic below — used for active fake threats (like these
+      // sweep fakes), not passive releases.
+      pts = truncateAtLOS(kf, LOS_THRESHOLD_Y);
+      if (!pts) return;
+    } else if (play.truncateAtLOS){
+      const isClearOut = (id === 'X' || id === 'Y') && id !== primary;
+      pts = truncateAtLOS(kf, isClearOut ? CLEAROUT_THRESHOLD_Y : LOS_THRESHOLD_Y);
+      if (!pts) return; // never reaches past the LOS (e.g. Q) — no line drawn
+    } else {
+      const maxT = timeTruncate[id];
+      pts = (maxT !== undefined) ? kf.filter(k => k.t <= maxT) : kf;
+      if (pts.length < 2) return;
+    }
+    pts = dedupe(pts);
+    if (pts.length < 2) return;
+
+    const d = 'M' + pts.map(k => `${k.x},${k.y}`).join(' L ');
+    const isPrimary = (id === primary);
+    html += `<path d="${d}" fill="none" stroke="var(--purple)" stroke-width="${isPrimary?3:2}" ${isPrimary?'':'stroke-dasharray="5,4"'} opacity="0.55" marker-end="url(#routeArrow)"/>`;
+  });
+  routesG.innerHTML = html;
+}
+
+function playerCircle(id){
+  return `<g id="p-${id}">
+    <circle r="16" fill="var(--gold)" stroke="var(--purple)" stroke-width="3"/>
+    <text y="5" text-anchor="middle" font-size="12" font-weight="700" fill="var(--purple)">${id}</text>
+  </g>`;
+}
+
+function initSVG(){
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = buildStaticSVG();
+  const playersG = svg.querySelector('#players');
+  ['X','C','Y','Q','R'].forEach(id => {
+    playersG.insertAdjacentHTML('beforeend', playerCircle(id));
+  });
+}
+
+function setPositions(t, play){
+  const mkf = {};
+  ['X','C','Y','Q','R'].forEach(id => { mkf[id] = mirrorKF(play.keyframes[id]); });
+  ['X','C','Y','Q','R'].forEach(id => {
+    const pos = posAt(mkf[id], t);
+    const el = svg.querySelector(`#p-${id}`);
+    el.setAttribute('transform', `translate(${pos.x},${pos.y})`);
+  });
+  let carrier = play.ballCarrier[0].who;
+  for (const bc of play.ballCarrier){ if (t >= bc.t) carrier = bc.who; }
+  ['X','C','Y','Q','R'].forEach(id => {
+    const circle = svg.querySelector(`#p-${id} circle`);
+    const text = svg.querySelector(`#p-${id} text`);
+    if (id === carrier){
+      circle.setAttribute('fill','var(--purple)');
+      circle.setAttribute('stroke','var(--gold)');
+      text.setAttribute('fill','var(--gold)');
+    } else {
+      circle.setAttribute('fill','var(--gold)');
+      circle.setAttribute('stroke','var(--purple)');
+      text.setAttribute('fill','var(--purple)');
+    }
+  });
+
+  const ball = svg.querySelector('#football');
+  const ball2 = svg.querySelector('#football2');
+
+  if (play.ballKeyframes){
+    const bp = posAt(mirrorKF(play.ballKeyframes), t);
+    ball.setAttribute('cx', bp.x);
+    ball.setAttribute('cy', bp.y);
+    ball.setAttribute('opacity', '1');
+  } else {
+    const carrierPos = posAt(mkf[carrier] || mkf['Q'], t);
+    ball.setAttribute('cx', carrierPos.x + 14);
+    ball.setAttribute('cy', carrierPos.y - 10);
+    ball.setAttribute('opacity', '1');
+  }
+
+  if (play.ball2Keyframes){
+    const first = play.ball2Keyframes[0].t;
+    const last = play.ball2Keyframes[play.ball2Keyframes.length-1].t;
+    if (t >= first && t <= last){
+      const bp2 = posAt(mirrorKF(play.ball2Keyframes), t);
+      ball2.setAttribute('cx', bp2.x);
+      ball2.setAttribute('cy', bp2.y);
+      ball2.setAttribute('opacity', '0.4');
+    } else {
+      ball2.setAttribute('opacity','0');
+    }
+  } else {
+    ball2.setAttribute('opacity','0');
+  }
+
+  let capText = play.captions[0].text;
+  for (const c of play.captions){ if (t >= c.t) capText = c.text; }
+  caption.textContent = templateText(capText);
+}
+
+function resetPlay(){
+  playing = false;
+  animId && cancelAnimationFrame(animId);
+  startTime = null;
+  const play = formationPlaySets[currentFormationKey][currentPlayKey];
+  drawRoutes(play);
+  setPositions(0, play);
+  caption.textContent = 'Press Play to start';
+}
+
+function step(ts){
+  if (!startTime) startTime = ts;
+  const elapsed = (ts - startTime) * speed;
+  const play = formationPlaySets[currentFormationKey][currentPlayKey];
+  if (elapsed >= play.duration){
+    setPositions(play.duration, play);
+    playing = false;
+    return;
+  }
+  setPositions(elapsed, play);
+  animId = requestAnimationFrame(step);
+}
+
+function playAnim(){
+  if (playing) return;
+  playing = true;
+  startTime = null;
+  animId = requestAnimationFrame(step);
+}
+
+const tabsEl = document.getElementById('tabs');
+function renderPlayTabs(){
+  tabsEl.innerHTML = '';
+  const playSet = formationPlaySets[currentFormationKey];
+  Object.keys(playSet).forEach(key => {
+    const btn = document.createElement('div');
+    btn.className = 'tab' + (key===currentPlayKey ? ' active' : '');
+    btn.textContent = playSet[key].label;
+    btn.onclick = () => {
+      currentPlayKey = key;
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      btn.classList.add('active');
+      resetPlay();
+      updateDesc();
+    };
+    tabsEl.appendChild(btn);
+  });
+}
+
+const descriptions = {
+  run1: "Option 1 — the ball goes to Y. Every version of this play looks identical pre-snap: Y sweeps first, X sweeps second, R dives third. Here the FIRST read is live — Q hands to Y right away — but X and R still run their fakes afterward so the picture stays the same no matter which option gets called.",
+  run2: "Option 2 — the ball goes to X. Same full sequence — Y sweeps first (fake), X sweeps second, R dives third (fake). This time the SECOND read is live: Q holds through Y's fake and hands the real ball to X.",
+  run3: "Option 3 — the ball goes to R. Same full sequence one more time — Y sweeps first (fake), X sweeps second (fake), R dives third. This time the THIRD read is live: Q holds through both fakes and hands the real ball to R.",
+  paPass: "Option 4 — the pass off the same look. Y sweeps first (fake), X sweeps second (fake), R dives third (fake) — all three exactly as before. Instead of a handoff, Q holds through all three and throws to C, who released on a 5-yard curl while the fakes drew the defense's eyes."
+};
+const twinsDescriptions = {
+  rDive: "Q takes the snap and hands to R right behind him, same exchange point as your other plays. R dives to the {SIDE} — the same side as the receivers — while X and Y just clear straight downfield.",
+  sweep: "Q hands to R at the mesh point, then drifts back a step to clear space. Y just steps back off the line and holds there — no forward-and-back movement. R runs a flat, lateral path out to meet her, both of them away from Q but still behind the LOS. R hands off, and Y goes directly laterally toward the {WEAK} side, only turning upfield once she's well past Q.",
+  diveCounter: "Same exchange as R Dive, and R takes the same initial dive path — a slight hesitation to the {SIDE} that sells the same look as the other two plays. Then he cuts back at a clean 45° angle to the {WEAK} side and accelerates through it, instead of continuing strong side.",
+  paPass: "Y goes in motion before the snap. Q fakes the same dive to R, then drifts back a step — same timing as your Reverse Sweep. Y keeps sweeping the whole time, and by the time Q actually throws, she's already well into the {WEAK} side — the ball just meets her there."
+};
+const formationDescriptions = { base: descriptions, twins: twinsDescriptions };
+function updateDesc(){
+  const text = formationDescriptions[currentFormationKey][currentPlayKey];
+  descBox.textContent = templateText(text);
+}
+
+document.getElementById('playBtn').onclick = () => { if(!playing){ startTime=null; playAnim(); } };
+document.getElementById('resetBtn').onclick = resetPlay;
+document.getElementById('speed').onchange = (e) => { speed = parseFloat(e.target.value); };
+
+function renderFormationTabs(){
+  const row = document.getElementById('formationTabs');
+  row.innerHTML = '';
+  Object.keys(FORMATIONS).forEach(key => {
+    const f = FORMATIONS[key];
+    const btn = document.createElement('div');
+    btn.className = 'formation-tab' + (key===currentFormationKey ? ' active' : '') + (!f.ready ? ' soon' : '');
+    btn.innerHTML = f.label + (!f.ready ? '<span class="badge">Coming soon</span>' : '');
+    if (f.ready){
+      btn.onclick = () => {
+        currentFormationKey = key;
+        twinsSide = 'right';
+        currentPlayKey = Object.keys(formationPlaySets[key])[0];
+        renderFormationTabs();
+        renderSideRow();
+        renderPlayTabs();
+        showFormation();
+        resetPlay();
+        updateDesc();
+      };
+    }
+    row.appendChild(btn);
+  });
+}
+
+function renderSideRow(){
+  const row = document.getElementById('sideRow');
+  if (currentFormationKey !== 'twins'){
+    row.style.display = 'none';
+    row.innerHTML = '';
+    return;
+  }
+  row.style.display = 'flex';
+  row.innerHTML = '';
+  ['right','left'].forEach(side => {
+    const btn = document.createElement('div');
+    btn.className = 'side-tab' + (side===twinsSide ? ' active' : '');
+    btn.textContent = side === 'right' ? 'Right' : 'Left';
+    btn.onclick = () => {
+      twinsSide = side;
+      renderSideRow();
+      resetPlay();
+      updateDesc();
+    };
+    row.appendChild(btn);
+  });
+}
+
+function showFormation(){
+  const f = FORMATIONS[currentFormationKey];
+  const playSection = document.getElementById('playSection');
+  const soonSection = document.getElementById('comingSoonSection');
+  document.getElementById('formationLabel').textContent = f.label + ' — Plays';
+  if (f.ready){
+    playSection.style.display = '';
+    soonSection.style.display = 'none';
+  } else {
+    playSection.style.display = 'none';
+    soonSection.style.display = '';
+  }
+}
+
+renderFormationTabs();
+renderSideRow();
+renderPlayTabs();
+showFormation();
+initSVG();
+resetPlay();
+updateDesc();
+</script>
+</body>
+</html>
